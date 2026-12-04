@@ -1,5 +1,6 @@
-target/
 .git/
+target/
+web/
 *.core
 !fixtures/*.core
 !fixtures/*.manifest.json

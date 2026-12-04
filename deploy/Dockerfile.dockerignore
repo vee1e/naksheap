@@ -1,0 +1,7 @@
+.git/
+target/
+web/
+*.core
+!fixtures/*.core
+!fixtures/*.manifest.json
+deploy/deploy/

@@ -287,19 +287,27 @@ class Handler(BaseHTTPRequestHandler):
             self._json(401, {"ok": False, "error": "unauthorized"}, close=True)
         return False
 
+    def log_message(self, fmt, *args):
+        if args and isinstance(args[0], str) and (" /health" in args[0]):
+            return
+        super().log_message(fmt, *args)
+
     def _file(self, path, ctype="application/octet-stream"):
         try:
-            with open(path, "rb") as f:
-                data = f.read()
+            size = os.path.getsize(path)
+            f = open(path, "rb")
         except OSError:
             self.send_error(404, "not found")
             return
-        self.send_response(200)
-        self._cors()
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(200)
+            self._cors()
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(size))
+            self.end_headers()
+            shutil.copyfileobj(f, self.wfile, length=1 << 18)
+        finally:
+            f.close()
 
     def do_PUT(self):
         if not self.path.startswith("/analyze"):

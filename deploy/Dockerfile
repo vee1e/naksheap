@@ -1,23 +1,26 @@
-# Multi-stage: build the Rust binary, then a slim runtime image.
-FROM rust:1.95-bookworm AS build
+# syntax=docker/dockerfile:1
+# Multi-stage: build static musl Rust binary, then a minimal Alpine + Python runtime.
+FROM rust:1.95-alpine AS build
+RUN apk add --no-cache musl-dev
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
-# Only the CLI is needed to serve requests. Building the whole workspace would
-# also pull in the wasm crate and its js-sys/wasm-bindgen dependencies, which
-# are of no use in a native image.
-RUN cargo build --release -p naksheap-cli --locked
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo build --release -p naksheap-cli --locked \
+    && cp /src/target/release/naksheap /usr/local/bin/naksheap
 
-FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends python3 \
-    && rm -rf /var/lib/apt/lists/*
-WORKDIR /srv
-COPY --from=build /src/target/release/naksheap /usr/local/bin/naksheap
-COPY deploy/server.py /srv/server.py
-RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin naksheap \
+FROM alpine:3.21
+RUN apk add --no-cache python3 ca-certificates \
+    && adduser -D -u 10001 -s /sbin/nologin naksheap \
     && mkdir -p /data && chown naksheap:naksheap /data
+WORKDIR /srv
+COPY --from=build /usr/local/bin/naksheap /usr/local/bin/naksheap
+COPY --chown=naksheap:naksheap deploy/server.py /srv/server.py
 USER naksheap
-ENV NAKSHEAP_BIN=naksheap \
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    NAKSHEAP_BIN=naksheap \
     NAKSHEAP_ARTIFACTS=/data \
     NAKSHEAP_UPLOAD_DIR=/data/.uploads \
     NAKSHEAP_PORT=8080
