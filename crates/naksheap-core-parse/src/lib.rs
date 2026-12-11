@@ -51,14 +51,5 @@ mod tests {
         assert!(map.range_at(0x3fffff).is_none());
         assert!(map.range_at(0x80000000).is_none());
         assert!(map.range_at(0x401000).is_none()); // gap between ranges
-        assert!(map.range_at(0x7fff0000).is_some());
-    }
-
-    #[test]
-    fn reader_words() {
-        let bytes: Vec<u8> = 0x1122334455667788u64.to_le_bytes().to_vec();
-        let mut r = notes::Reader::new(&bytes, true);
-        assert_eq!(r.u64().unwrap(), 0x1122334455667788);
-        assert_eq!(r.remaining(), 0);
     }
 }

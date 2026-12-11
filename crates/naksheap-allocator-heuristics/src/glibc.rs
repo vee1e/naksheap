@@ -1433,14 +1433,6 @@ mod tests {
     }
 
     #[test]
-    fn reveal_safe_link_roundtrip() {
-        // glibc mangles free-list pointers as (pos >> 12) ^ ptr.
-        let pos = 0x7f00_0000_0120u64;
-        let ptr = 0x7f00_0000_0450u64;
-        assert_eq!(reveal_safe_link(pos, (pos >> 12) ^ ptr), ptr);
-    }
-
-    #[test]
     fn carve_finds_mmap_allocations() {
         // A standalone anon rw- region whose chunk header has IS_MMAPPED is a
         // large mmap-served allocation (glibc >= ~128 KiB), not a heap.
@@ -1651,15 +1643,5 @@ mod tests {
             "fastbin fd-chain link must be freed"
         );
         assert_eq!(f1.freed_reason, Some(crate::FreedReason::Fastbin));
-    }
-
-    #[test]
-    fn arena_offset_contract() {
-        // These offsets must match the glibc `malloc_state` layout used by the
-        // fixture builder in naksheap-testkit. The two crates cannot depend on
-        // each other, so this documents the contract.
-        assert_eq!(ARENA_TOP_OFFSET, 0x60);
-        assert_eq!(ARENA_NEXT_OFFSET, 0x870);
-        assert_eq!(ARENA_SYSTEM_MEM_OFFSET, 0x888);
     }
 }

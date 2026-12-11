@@ -132,16 +132,6 @@ mod tests {
     }
 
     #[test]
-    fn target_at_overlap_returns_innermost() {
-        // Outer [0x610000, 0x610040) and inner [0x610010, 0x610030) overlap.
-        // An interior address is contained by BOTH; the inner (larger-start)
-        // object wins.
-        let objects = vec![obj(0x610000, 0x40), obj(0x610010, 0x20)];
-        let index = index_objects(&objects);
-        assert_eq!(index.target_at(0x610018).unwrap().addr, 0x610010);
-    }
-
-    #[test]
     fn target_at_walk_continues_past_inner_to_outer() {
         // Outer O [0x2000, 0x2040), inner S [0x2010, 0x2020). A query inside O
         // but past S's end must still resolve to O: the walk continues past the

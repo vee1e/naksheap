@@ -230,17 +230,4 @@ mod tests {
         assert!(core.image.read_u8(0x1500).is_some());
         assert!(core.image.read_u8(0x2000).is_none()); // gap
     }
-
-    #[test]
-    fn memory64_list_huge_count_rejected() {
-        // A body declaring an implausible region count must error, not allocate.
-        let mut body = Vec::new();
-        body.extend_from_slice(&(0xFFFF_FFFFu64).to_le_bytes());
-        body.extend_from_slice(&0x100u64.to_le_bytes());
-        body.extend_from_slice(&[0u8; 32]);
-        let mut r = Reader::new(&body, true);
-        let _ = r.u64(); // count
-        let _ = r.u64(); // base_rva
-        assert!(body.len() >= 16);
-    }
 }

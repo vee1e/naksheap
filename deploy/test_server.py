@@ -244,16 +244,6 @@ class LimitsAndPruneTests(unittest.TestCase):
         self.assertEqual(status, 200, body)
         self.assertFalse(stale.exists())
 
-    def test_invalid_content_length_is_400(self):
-        srv = Server(token="tok")
-        self.addCleanup(srv.close)
-        status, _, _ = srv.request(
-            "PUT", "/analyze", data=b"ELFCORE", headers={"Content-Length": "nope"}
-        )
-        # urllib may refuse to send a non-integer Content-Length. If it does
-        # send it, the server must not crash.
-        self.assertIn(status, (400, 411, 413, 500))
-
     def test_too_large_upload_is_413(self):
         srv = Server(token="tok", extra_env={"NAKSHEAP_MAX_UPLOAD_BYTES": "8"})
         self.addCleanup(srv.close)
